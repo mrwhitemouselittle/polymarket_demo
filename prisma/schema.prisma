@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum BetStatus {
+  PLACED
+  SETTLED
+  CANCELLED
+}
+
+enum BetResult {
+  WIN
+  LOSE
+}
+
+enum LedgerType {
+  DEPOSIT
+  BET_DEBIT
+  BET_CREDIT
+  BET_REFUND
+}
+
+model User {
+  id        Int      @id
+  username  String   @unique
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  bets    Bet[]
+  ledgers LedgerEntry[]
+}
+
+model Bet {
+  id             Int        @id @default(autoincrement())
+  userId         Int
+  gameId         String
+  amount         Int
+  status         BetStatus  @default(PLACED)
+  result         BetResult?
+  payout         Int        @default(0)
+  idempotencyKey String     @unique
+  settledAt      DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id])
+  ledgers LedgerEntry[]
+
+  @@index([userId, status])
+  @@index([gameId])
+}
+
+model LedgerEntry {
+  id             Int        @id @default(autoincrement())
+  userId         Int
+  betId          Int?
+  type           LedgerType
+  amount         Int
+  idempotencyKey String?    @unique
+  description    String?
+  createdAt      DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  bet  Bet? @relation(fields: [betId], references: [id])
+
+  @@index([userId])
+  @@index([betId])
+}
